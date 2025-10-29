@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <div>
+      Body Rotation -180
+      <input
+        id="slider0"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Head Rotation -180
+      <input
+        id="slider1"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Front Left Leg -180
+      <input
+        id="slider2"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Front Right Leg -180
+      <input
+        id="slider3"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Back Left Leg -180
+      <input
+        id="slider4"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Back Right Leg -180
+      <input
+        id="slider5"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+      180
+    </div>
+    <br />
+
+    <div>
+      Tail Curve -180
+      <input
+        id="slider10"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="45"
+      />
+      180
+    </div>
+    <br />
+
+    <div style="display: none">
+      Unused Slider 6
+      <input
+        id="slider6"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+    </div>
+    <div style="display: none">
+      Unused Slider 7
+      <input
+        id="slider7"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+    </div>
+    <div style="display: none">
+      Unused Slider 8
+      <input
+        id="slider8"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+    </div>
+    <div style="display: none">
+      Unused Slider 9
+      <input
+        id="slider9"
+        type="range"
+        min="-180"
+        max="180"
+        step="10"
+        value="0"
+      />
+    </div>
+
+    <canvas id="gl-canvas" width="800" height="600"> </canvas>
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+      #version 300 es
+
+      in vec4 aPosition;
+
+      uniform mat4 modelViewMatrix;
+      uniform mat4 projectionMatrix;
+
+      void main()
+      {
+          gl_Position = projectionMatrix * modelViewMatrix * aPosition;
+      }
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+      #version 300 es
+
+      precision mediump float;
+
+      uniform vec4 uColor;
+      out vec4 fColor;
+
+      void main()
+      {
+          fColor = uColor;
+
+      }
+    </script>
+
+    <script src="InitShaders.js"></script>
+    <script src="MVnew.js"></script>
+    <script src="figure.js"></script>
+  </body>
+</html>

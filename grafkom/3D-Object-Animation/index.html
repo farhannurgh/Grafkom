@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Musang - Interactive 3D Model</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+      }
+
+      #canvas-container {
+        flex: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      #gl-canvas {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+      }
+
+      #controls {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.95);
+        overflow-y: auto;
+        padding: 20px;
+        box-shadow: -5px 0 30px rgba(0, 0, 0, 0.2);
+      }
+
+      #controls::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      #controls::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+      }
+
+      #controls::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 10px;
+      }
+
+      #controls::-webkit-scrollbar-thumb:hover {
+        background: #764ba2;
+      }
+
+      .header {
+        text-align: center;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .header h1 {
+        font-size: 24px;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      .control-group {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .control-group:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      }
+
+      .control-group h3 {
+        color: #667eea;
+        font-size: 16px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e0e7ff;
+      }
+
+      .control-row {
+        margin: 10px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .control-label {
+        font-size: 14px;
+        color: #4a5568;
+        font-weight: 500;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 5px;
+        background: #e0e7ff;
+        outline: none;
+        margin: 8px 0;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        border: none;
+      }
+
+      .slider-value {
+        display: inline-block;
+        min-width: 50px;
+        text-align: right;
+        font-weight: 600;
+        color: #667eea;
+        font-size: 14px;
+      }
+
+      .button-group {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .btn {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn-secondary {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      }
+
+      select {
+        width: 100%;
+        padding: 8px 12px;
+        border: 2px solid #e0e7ff;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #4a5568;
+        background: white;
+        cursor: pointer;
+        transition: border-color 0.3s;
+      }
+
+      select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .info-box {
+        background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 10px;
+        font-size: 13px;
+        color: #2d3436;
+      }
+
+      .cat-emoji {
+        font-size: 48px;
+        text-align: center;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-container">
+      <canvas id="gl-canvas" width="800" height="800"></canvas>
+    </div>
+
+    <div id="controls">
+      <div class="header">
+        <div class="cat-emoji">🦝</div>
+        <h1>Musang 3D</h1>
+        <p>Muhammad Farhan Nugroho (5022531192)<br>Muhammad Daffa Rizky Sutrisno (5025231207)</p>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="control-group">
+        <h3>Camera Zoom</h3>
+
+        <div class="control-row">
+          <span class="control-label">Zoom Level</span>
+          <span class="slider-value" id="zoomValue">1.0x</span>
+        </div>
+        <input
+          type="range"
+          id="zoomSlider"
+          min="0.5"
+          max="2.5"
+          step="0.1"
+          value="1.0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Animation</h3>
+
+        <div class="control-row">
+          <button class="btn" id="animBtn">Play</button>
+          <span style="width: 12px"></span>
+          <label style="font-size: 13px; color: #667eea; margin-left: 8px"
+            >Speed</label
+          >
+          <span class="slider-value" id="animSpeedVal">1.0x</span>
+        </div>
+        <input
+          type="range"
+          id="animSpeed"
+          min="0.2"
+          max="2.0"
+          step="0.1"
+          value="1.0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Lighting</h3>
+
+        <div class="control-row">
+          <span class="control-label">Enable Lighting</span>
+          <input type="checkbox" id="lightingToggle" checked />
+        </div>
+      </div>
+
+      <!-- Body Parts Rotation -->
+      <div class="control-group">
+        <h3>Body Rotation</h3>
+
+        <div class="control-row">
+          <span class="control-label">Body Rotation</span>
+          <span class="slider-value" id="val0">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider0"
+          min="-180"
+          max="180"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Head Rotation</h3>
+
+        <div class="control-row">
+          <span class="control-label">Head Rotation (Left/Right)</span>
+          <span class="slider-value" id="val1">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider1"
+          min="-90"
+          max="90"
+          step="5"
+          value="0"
+        />
+
+        <div class="control-row" style="margin-top: 12px">
+          <span class="control-label">Head Pitch (Up/Down)</span>
+          <span class="slider-value" id="val12">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider12"
+          min="-45"
+          max="45"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <!-- Leg Controls -->
+      <div class="control-group">
+        <h3>Front Left Leg</h3>
+
+        <div class="control-row">
+          <span class="control-label">Upper Leg (Forward/Back)</span>
+          <span class="slider-value" id="val2">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider2"
+          min="-45"
+          max="45"
+          step="5"
+          value="0"
+        />
+
+        <div class="control-row" style="margin-top: 16px">
+          <span class="control-label">Lower Leg (Knee Bend)</span>
+          <span class="slider-value" id="val3">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider3"
+          min="-120"
+          max="0"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Front Right Leg</h3>
+
+        <div class="control-row">
+          <span class="control-label">Upper Leg (Forward/Back)</span>
+          <span class="slider-value" id="val4">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider4"
+          min="-45"
+          max="45"
+          step="5"
+          value="0"
+        />
+
+        <div class="control-row" style="margin-top: 16px">
+          <span class="control-label">Lower Leg (Knee Bend)</span>
+          <span class="slider-value" id="val5">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider5"
+          min="-120"
+          max="0"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Back Left Leg</h3>
+
+        <div class="control-row">
+          <span class="control-label">Upper Leg (Forward/Back)</span>
+          <span class="slider-value" id="val6">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider6"
+          min="-45"
+          max="45"
+          step="5"
+          value="0"
+        />
+
+        <div class="control-row" style="margin-top: 16px">
+          <span class="control-label">Lower Leg (Knee Bend)</span>
+          <span class="slider-value" id="val7">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider7"
+          min="-120"
+          max="0"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Back Right Leg</h3>
+
+        <div class="control-row">
+          <span class="control-label">Upper Leg (Forward/Back)</span>
+          <span class="slider-value" id="val8">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider8"
+          min="-45"
+          max="45"
+          step="5"
+          value="0"
+        />
+
+        <div class="control-row" style="margin-top: 16px">
+          <span class="control-label">Lower Leg (Knee Bend)</span>
+          <span class="slider-value" id="val9">0°</span>
+        </div>
+        <input
+          type="range"
+          id="slider9"
+          min="-120"
+          max="0"
+          step="5"
+          value="0"
+        />
+      </div>
+
+      <div class="control-group">
+        <h3>Tail Control</h3>
+
+        <div class="control-row">
+          <span class="control-label">Tail Base (Down/Up)</span>
+          <span class="slider-value" id="val10">75°</span>
+        </div>
+        <input
+          type="range"
+          id="slider10"
+          min="-15"
+          max="90"
+          step="5"
+          value="75"
+        />
+
+        <div class="control-row" style="margin-top: 16px">
+          <span class="control-label">Tail Tip (Curve)</span>
+          <span class="slider-value" id="val11">-20°</span>
+        </div>
+        <input
+          type="range"
+          id="slider11"
+          min="-60"
+          max="60"
+          step="5"
+          value="-20"
+        />
+      </div>
+
+    </div>
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+      #version 300 es
+
+      in vec4 aPosition;
+      in vec3 aNormal;
+
+      uniform mat4 modelViewMatrix;
+      uniform mat4 projectionMatrix;
+      uniform mat3 normalMatrix;
+
+      out vec3 vNormal;
+      out vec3 vPosition;
+
+      void main()
+      {
+          vec4 pos = modelViewMatrix * aPosition;
+          vPosition = pos.xyz;
+          vNormal = normalize(normalMatrix * aNormal);
+          gl_Position = projectionMatrix * pos;
+      }
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        #version 300 es
+
+        precision mediump float;
+
+        in vec3 vNormal;
+        in vec3 vPosition;
+
+        uniform vec4 uColor;
+        uniform vec3 uLightPosition;
+        uniform vec3 uLightAmbient;
+        uniform vec3 uLightDiffuse;
+        uniform vec3 uLightSpecular;
+      uniform float uEnableLighting;
+        uniform float uShininess;
+
+        out vec4 fColor;
+
+        void main()
+        {
+        if (uEnableLighting < 0.5) {
+          fColor = uColor;
+          return;
+        }
+            vec3 N = normalize(vNormal);
+            vec3 L = normalize(uLightPosition - vPosition);
+            float lambert = max(dot(N, L), 0.0);
+            vec3 ambient = uLightAmbient * uColor.rgb;
+            vec3 diffuse = uLightDiffuse * lambert * uColor.rgb;
+            vec3 V = normalize(-vPosition);
+            vec3 R = reflect(-L, N);
+            float spec = 0.0;
+            if (lambert > 0.0) spec = pow(max(dot(R, V), 0.0), uShininess);
+            vec3 specular = uLightSpecular * spec;
+            vec3 color = ambient + diffuse + specular;
+            fColor = vec4(color, uColor.a);
+        }
+    </script>
+
+    <script src="InitShaders.js"></script>
+    <script src="MVnew.js"></script>
+    <script src="figure.js"></script>
+  </body>
+</html>
