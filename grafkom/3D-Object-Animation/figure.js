@@ -18,6 +18,9 @@ var uLightDiffuseLoc;
 var uLightSpecularLoc;
 var uShininessLoc;
 var uEnableLightingLoc;
+/* TEXTURE FEATURE - Uncomment to enable texture uniform location
+var uTextureTypeLoc;
+*/
 
 var vertices = [
   vec4(-0.5, -0.5, 0.5, 1.0),
@@ -39,7 +42,7 @@ var headPitchId = 12;
 // Tail - segmented (base + mid + tip)
 var tailBaseId = 10;
 var tailMidId = 11;
-var tailTipId = 13;  // Using 13 since 12 is used by headPitchId
+var tailTipId = 13; // Using 13 since 12 is used by headPitchId
 
 // Front legs - segmented (upper + lower)
 var frontLeftUpperLegId = 2;
@@ -67,8 +70,8 @@ var upperLegHeight = 2.0; // Upper leg segment (diperpanjang)
 var lowerLegHeight = 1.5; // Lower leg segment (diperpanjang)
 
 var tailBaseLength = 3.5; // First segment - vertical base
-var tailMidLength = 3.0;  // Middle segment
-var tailTipLength = 2.5;  // Final tip segment - continues upward
+var tailMidLength = 3.0; // Middle segment
+var tailTipLength = 2.5; // Final tip segment - continues upward
 // Increased tail thickness so the tail looks "gemuk" (fatter)
 var tailThickness = 1.2; // Was 0.6
 
@@ -439,14 +442,13 @@ function head() {
     translate(0.0, -headHeight * 0.2, headDepth * 0.65)
   );
   // Shorter and slightly wider muzzle
-  muzzle = mult(muzzle, scale(headWidth * 0.55, headHeight * 0.4, headDepth * 0.45));
+  muzzle = mult(
+    muzzle,
+    scale(headWidth * 0.55, headHeight * 0.4, headDepth * 0.45)
+  );
   gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(muzzle));
   if (normalMatrixLoc)
-    gl.uniformMatrix3fv(
-      normalMatrixLoc,
-      false,
-      flatten(normalMatrix(muzzle))
-    );
+    gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix(muzzle)));
   // Use the same base head color for continuity
   gl.uniform4fv(uColorLoc, [0.95, 0.85, 0.75, 1.0]);
   for (var i = 0; i < 6; i++) gl.drawArrays(gl.TRIANGLE_FAN, 4 * i, 4);
@@ -766,6 +768,9 @@ function init() {
   uLightSpecularLoc = gl.getUniformLocation(program, "uLightSpecular");
   uShininessLoc = gl.getUniformLocation(program, "uShininess");
   uEnableLightingLoc = gl.getUniformLocation(program, "uEnableLighting");
+  /* TEXTURE FEATURE - Uncomment to enable texture uniform location
+  uTextureTypeLoc = gl.getUniformLocation(program, "uTextureType");
+  */
 
   cube();
 
@@ -795,6 +800,9 @@ function init() {
   if (uLightSpecularLoc) gl.uniform3fv(uLightSpecularLoc, [0.8, 0.8, 0.8]);
   if (uShininessLoc) gl.uniform1f(uShininessLoc, 40.0);
   if (uEnableLightingLoc) gl.uniform1f(uEnableLightingLoc, 1.0);
+  /* TEXTURE FEATURE - Uncomment to enable texture initialization
+  if (uTextureTypeLoc) gl.uniform1i(uTextureTypeLoc, 0);
+  */
 
   document.getElementById("slider0").onchange = function (event) {
     theta[torsoId] = event.target.value;
@@ -945,6 +953,41 @@ function init() {
   } catch (e) {
     // ignore DOM errors
   }
+
+  /* TEXTURE FEATURE - Uncomment to enable texture controls
+  // Texture selection UI (checkboxes with exclusive behavior)
+  try {
+    var textureCheckboxes = document.querySelectorAll('.texture-checkbox');
+    if (textureCheckboxes.length > 0 && uTextureTypeLoc) {
+      textureCheckboxes.forEach(function(checkbox) {
+        checkbox.addEventListener('change', function(event) {
+          if (event.target.checked) {
+            // Uncheck all other texture checkboxes
+            textureCheckboxes.forEach(function(cb) {
+              if (cb !== event.target) {
+                cb.checked = false;
+              }
+            });
+            
+            // Apply the selected texture
+            var textureType = 0;
+            switch(event.target.dataset.texture) {
+              case "checkered": textureType = 1; break;
+              case "stripes": textureType = 2; break;
+              case "dots": textureType = 3; break;
+            }
+            gl.uniform1i(uTextureTypeLoc, textureType);
+          } else {
+            // If unchecked, set to no texture
+            gl.uniform1i(uTextureTypeLoc, 0);
+          }
+        });
+      });
+    }
+  } catch (e) {
+    // ignore DOM errors
+  }
+  */
 
   for (i = 0; i < numNodes; i++) initNodes(i);
 

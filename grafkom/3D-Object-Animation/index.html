@@ -230,7 +230,10 @@
       <div class="header">
         <div class="cat-emoji">🦝</div>
         <h1>Musang 3D</h1>
-        <p>Muhammad Farhan Nugroho (5022531192)<br>Muhammad Daffa Rizky Sutrisno (5025231207)</p>
+        <p>
+          Muhammad Farhan Nugroho (5022531192)<br />Muhammad Daffa Rizky
+          Sutrisno (5025231207)
+        </p>
       </div>
 
       <!-- Camera Controls -->
@@ -279,6 +282,25 @@
           <span class="control-label">Enable Lighting</span>
           <input type="checkbox" id="lightingToggle" checked />
         </div>
+
+        <!-- TEXTURE CONTROLS - Uncomment to enable texture feature -->
+        <!--
+        <div class="control-row" style="margin-top: 12px;">
+          <span class="control-label">Checkered Pattern</span>
+          <input type="checkbox" id="textureCheckered" class="texture-checkbox" data-texture="checkered" />
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Striped Pattern</span>
+          <input type="checkbox" id="textureStripes" class="texture-checkbox" data-texture="stripes" />
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Dotted Pattern</span>
+          <input type="checkbox" id="textureDots" class="texture-checkbox" data-texture="dots" />
+        </div>
+        -->
+        <!-- END TEXTURE CONTROLS -->
       </div>
 
       <!-- Body Parts Rotation -->
@@ -480,6 +502,35 @@
         />
       </div>
 
+      <!-- Footer Image -->
+      <div class="control-group" style="text-align: center; padding: 20px">
+        <img
+          src="doksli.jpeg"
+          alt="Tampilan Aplikasi"
+          style="
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+          "
+        />
+      </div>
+
+      <!-- Footer Video -->
+      <div class="control-group" style="text-align: center; padding: 20px">
+        <video
+          controls
+          style="
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+          "
+        >
+          <source src="video musang lari.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
     </div>
 
     <script id="vertex-shader" type="x-shader/x-vertex">
@@ -494,53 +545,119 @@
 
       out vec3 vNormal;
       out vec3 vPosition;
+      /* TEXTURE FEATURE - Uncomment to enable texture coordinates
+      out vec3 vWorldPos;
+      */
 
       void main()
       {
           vec4 pos = modelViewMatrix * aPosition;
           vPosition = pos.xyz;
           vNormal = normalize(normalMatrix * aNormal);
+
+          /* TEXTURE FEATURE - Uncomment to enable texture mapping
+          // Use world position for texture coordinates (more consistent across faces)
+          vWorldPos = aPosition.xyz;
+          */
+
           gl_Position = projectionMatrix * pos;
       }
     </script>
 
     <script id="fragment-shader" type="x-shader/x-fragment">
-        #version 300 es
+      #version 300 es
 
-        precision mediump float;
+      precision mediump float;
 
-        in vec3 vNormal;
-        in vec3 vPosition;
+      in vec3 vNormal;
+      in vec3 vPosition;
+      /* TEXTURE FEATURE - Uncomment to enable texture coordinates
+      in vec3 vWorldPos;
+      */
 
-        uniform vec4 uColor;
-        uniform vec3 uLightPosition;
-        uniform vec3 uLightAmbient;
-        uniform vec3 uLightDiffuse;
-        uniform vec3 uLightSpecular;
+      uniform vec4 uColor;
+      uniform vec3 uLightPosition;
+      uniform vec3 uLightAmbient;
+      uniform vec3 uLightDiffuse;
+      uniform vec3 uLightSpecular;
       uniform float uEnableLighting;
-        uniform float uShininess;
+      uniform float uShininess;
+      /* TEXTURE FEATURE - Uncomment to enable texture type uniform
+      uniform int uTextureType;
+      */
 
-        out vec4 fColor;
+      out vec4 fColor;
 
-        void main()
-        {
-        if (uEnableLighting < 0.5) {
-          fColor = uColor;
-          return;
-        }
-            vec3 N = normalize(vNormal);
-            vec3 L = normalize(uLightPosition - vPosition);
-            float lambert = max(dot(N, L), 0.0);
-            vec3 ambient = uLightAmbient * uColor.rgb;
-            vec3 diffuse = uLightDiffuse * lambert * uColor.rgb;
-            vec3 V = normalize(-vPosition);
-            vec3 R = reflect(-L, N);
-            float spec = 0.0;
-            if (lambert > 0.0) spec = pow(max(dot(R, V), 0.0), uShininess);
-            vec3 specular = uLightSpecular * spec;
-            vec3 color = ambient + diffuse + specular;
-            fColor = vec4(color, uColor.a);
-        }
+      /* TEXTURE FEATURE - Uncomment to enable texture function
+      vec3 applyTexture(vec3 baseColor) {
+          if (uTextureType == 0) {
+              // No texture
+              return baseColor;
+          }
+
+          // Use 3D world position for consistent texture mapping
+          vec3 N = abs(vNormal);
+          vec2 texCoord;
+
+          // Project texture based on dominant normal direction
+          if (N.x > N.y && N.x > N.z) {
+              // X face (left/right)
+              texCoord = vWorldPos.yz;
+          } else if (N.y > N.z) {
+              // Y face (top/bottom)
+              texCoord = vWorldPos.xz;
+          } else {
+              // Z face (front/back)
+              texCoord = vWorldPos.xy;
+          }
+
+          if (uTextureType == 1) {
+              // Checkered pattern
+              float scale = 2.0;
+              float pattern = mod(floor(texCoord.x * scale) + floor(texCoord.y * scale), 2.0);
+              return baseColor * (0.7 + 0.3 * pattern);
+          } else if (uTextureType == 2) {
+              // Striped pattern (vertical stripes)
+              float scale = 3.0;
+              float pattern = mod(floor(texCoord.x * scale), 2.0);
+              return baseColor * (0.6 + 0.4 * pattern);
+          } else if (uTextureType == 3) {
+              // Dotted pattern
+              float scale = 2.5;
+              vec2 coord = fract(texCoord * scale) - 0.5;
+              float dist = length(coord);
+              float pattern = step(dist, 0.25);
+              return baseColor * (0.7 + 0.3 * pattern);
+          }
+          return baseColor;
+      }
+      */
+
+      void main()
+      {
+          /* TEXTURE FEATURE - Replace line below with this when enabling texture:
+          vec3 texturedColor = applyTexture(uColor.rgb);
+          */
+          vec3 texturedColor = uColor.rgb;
+
+          if (uEnableLighting < 0.5) {
+              fColor = vec4(texturedColor, uColor.a);
+              return;
+          }
+
+          vec3 N = normalize(vNormal);
+          vec3 L = normalize(uLightPosition - vPosition);
+          float lambert = max(dot(N, L), 0.0);
+          vec3 ambient = uLightAmbient * texturedColor;
+          vec3 diffuse = uLightDiffuse * lambert * texturedColor;
+          vec3 V = normalize(-vPosition);
+          vec3 R = reflect(-L, N);
+          float spec = 0.0;
+          if (lambert > 0.0) spec = pow(max(dot(R, V), 0.0), uShininess);
+          vec3 specular = uLightSpecular * spec;
+          vec3 color = ambient + diffuse + specular;
+          fColor = vec4(color, uColor.a);
+      }
     </script>
 
     <script src="InitShaders.js"></script>
